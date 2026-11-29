@@ -132,7 +132,8 @@ func TestManagedHotUpdatesPreserveLiveStreamsAndRevokeOnlyAffectedRoutes(t *test
 	var live struct {
 		Totals     struct{ RxBytes, TxBytes uint64 }
 		Principals []struct {
-			ID, Kind, UserID string
+			ID, Kind         string
+			UserID           string `json:"accountId"`
 			Streams          int
 			RxBytes, TxBytes uint64
 		}

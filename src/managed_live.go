@@ -81,7 +81,7 @@ func (d *managedDataPlane) Live() obj {
 	type principalView struct {
 		ID        string   `json:"id"`
 		Kind      string   `json:"kind"`
-		UserID    string   `json:"userId,omitempty"`
+		UserID    string   `json:"accountId,omitempty"`
 		Streams   int      `json:"streams"`
 		Remotes   []string `json:"remotes"`
 		Since     string   `json:"connectedSince,omitempty"`

@@ -55,7 +55,7 @@ type managedDevice struct {
 	Allowed  []string `json:"allowedServiceIds"`
 }
 type managedPolicy struct {
-	UserID     string             `json:"userId"`
+	UserID     string             `json:"accountId"`
 	Status     string             `json:"status"`
 	Connectors []managedConnector `json:"connectors"`
 	Devices    []managedDevice    `json:"devices"`
@@ -75,7 +75,7 @@ type managedProfile struct {
 		Port          int    `json:"port"`
 		TLSServerName string `json:"tlsServerName"`
 	} `json:"node"`
-	Policies    []managedPolicy              `json:"userPolicies"`
+	Policies    []managedPolicy              `json:"accountPolicies"`
 	Credentials map[string]managedCredential `json:"credentials"`
 }
 type managedIdentity struct {
@@ -292,7 +292,7 @@ func (m *managedAgent) request(ctx context.Context, path string, body any) (*htt
 func (m *managedAgent) sync(ctx context.Context) error {
 	m.syncMu.Lock()
 	defer m.syncMu.Unlock()
-	response, err := m.request(ctx, "/v1/relay/node/config", nil)
+	response, err := m.request(ctx, "/v1/remote-access/relay/config", nil)
 	if err != nil {
 		return err
 	}
@@ -341,7 +341,7 @@ func (m *managedAgent) sync(ctx context.Context) error {
 	m.policyRevision = p.PolicyRevision
 	m.policyHash = hash
 	m.mu.Unlock()
-	ack, err := m.request(ctx, "/v1/relay/node/config-acks", obj{"revision": p.Revision, "status": "applied"})
+	ack, err := m.request(ctx, "/v1/remote-access/relay/config-acks", obj{"revision": p.Revision, "status": "applied"})
 	if err != nil {
 		return err
 	}

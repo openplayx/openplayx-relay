@@ -218,7 +218,7 @@ func TestManagedSyncRetainsLastGoodPolicyAndSkipsUnchangedRestarts(t *testing.T)
 			http.Error(w, "denied", 401)
 			return
 		}
-		if r.URL.Path == "/v1/relay/node/config" {
+		if r.URL.Path == "/v1/remote-access/relay/config" {
 			_ = json.NewEncoder(w).Encode(p)
 		} else {
 			acked = true
