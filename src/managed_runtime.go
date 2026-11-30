@@ -37,9 +37,9 @@ type managedRoute struct {
 	Token              string
 }
 type managedPrincipal struct {
-	Auth         managedAuth
-	Routes       map[int]managedRoute
-	Kind, UserID string
+	Auth                  managedAuth
+	Routes                map[int]managedRoute
+	Kind, UserID, SpaceID string
 }
 type managedSnapshot struct {
 	principals map[string]managedPrincipal
@@ -141,9 +141,9 @@ func (d *managedDataPlane) compile(p managedProfile, identities map[string]manag
 	users := []managedAuth{}
 	uuids := []string{}
 	flows := []string{}
-	add := func(id, ref, kind, userID string, routes map[int]managedRoute) {
+	add := func(id, ref, kind, userID, spaceID string, routes map[int]managedRoute) {
 		a := managedAuth{id, p.Credentials[ref].Value}
-		s.principals[id] = managedPrincipal{a, routes, kind, userID}
+		s.principals[id] = managedPrincipal{a, routes, kind, userID, spaceID}
 		users = append(users, a)
 		uuids = append(uuids, a.UUID)
 		flows = append(flows, "")
@@ -159,7 +159,7 @@ func (d *managedDataPlane) compile(p managedProfile, identities map[string]manag
 		}
 		for _, c := range policy.Connectors {
 			server := servers[c.ConnectorID]
-			add(c.ConnectorID, c.ProxyRef, "connector", policy.UserID, map[int]managedRoute{7000: {Service: "control:" + c.ConnectorID, Connector: c.ConnectorID, Port: server.port, Token: server.token}})
+			add(c.ConnectorID, c.ProxyRef, "connector", policy.UserID, policy.SpaceID, map[int]managedRoute{7000: {Service: "control:" + c.ConnectorID, Connector: c.ConnectorID, Port: server.port, Token: server.token}})
 		}
 		for _, device := range policy.Devices {
 			routes := map[int]managedRoute{}
@@ -167,7 +167,7 @@ func (d *managedDataPlane) compile(p managedProfile, identities map[string]manag
 				svc := services[id]
 				routes[svc.RemotePort] = managedRoute{Service: id, Connector: svc.ConnectorID, Port: svc.RemotePort, Token: servers[svc.ConnectorID].token}
 			}
-			add(device.DeviceID, device.ProxyRef, "device", policy.UserID, routes)
+			add(device.DeviceID, device.ProxyRef, "device", policy.UserID, policy.SpaceID, routes)
 		}
 	}
 	s.protocol = vless.NewService[managedAuth](logger.NOP(), d)

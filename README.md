@@ -193,3 +193,7 @@ fields follow these pinned versions.
 ## Centrally managed nodes
 
 The separate `managed --config <private-file>` mode consumes the central Relay profile, isolates Connector frps instances on loopback, applies per-identity port grants, acknowledges applied revisions, and retains its applied policy across freshness expiry and temporary API failures. User/service/credential policy changes apply through immutable snapshots without restarting shared listeners or unrelated streams; revocations close only affected routes. Base transport changes may require a controlled restart. Legacy `serve`/`pair` mode is unchanged. See [managed mode](docs/managed.md) for deployment and current limits.
+
+## Space access
+
+Joining a Space now automatically authorizes that device to use the Space’s managed Relay media services. Devices have separate credentials; revocation withdraws sync and network access together. Space administrators manage pairing and Connectors. Existing account-owned services require an explicit, confirmed migration. Deploy the updated Relay and Connector before the API and App; Space node policies use schema version 2, while legacy account policies remain version 1. Custom imported connections remain separate.

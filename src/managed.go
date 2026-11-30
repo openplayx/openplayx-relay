@@ -55,7 +55,8 @@ type managedDevice struct {
 	Allowed  []string `json:"allowedServiceIds"`
 }
 type managedPolicy struct {
-	UserID     string             `json:"accountId"`
+	UserID     string             `json:"accountId,omitempty"`
+	SpaceID    string             `json:"spaceId,omitempty"`
 	Status     string             `json:"status"`
 	Connectors []managedConnector `json:"connectors"`
 	Devices    []managedDevice    `json:"devices"`
@@ -75,8 +76,9 @@ type managedProfile struct {
 		Port          int    `json:"port"`
 		TLSServerName string `json:"tlsServerName"`
 	} `json:"node"`
-	Policies    []managedPolicy              `json:"accountPolicies"`
-	Credentials map[string]managedCredential `json:"credentials"`
+	Policies      []managedPolicy              `json:"accountPolicies"`
+	ScopePolicies []managedPolicy              `json:"policies,omitempty"`
+	Credentials   map[string]managedCredential `json:"credentials"`
 }
 type managedIdentity struct {
 	token string
@@ -86,6 +88,8 @@ type managedIdentity struct {
 var managedProcessStartedAt = time.Now().UTC().Format(time.RFC3339Nano)
 
 type managedAgent struct {
+	leaseTimer      *time.Timer
+	leaseEpoch      uint64
 	syncMu          sync.Mutex
 	mu              sync.RWMutex
 	config          managedConfig
@@ -126,7 +130,7 @@ func (m *managedAgent) credential(p managedProfile, ref, kind string) (string, e
 type managedPlan struct{ servers map[string][]byte }
 
 func (m *managedAgent) plan(p managedProfile) (*managedPlan, map[string]managedIdentity, error) {
-	if p.SchemaVersion != 1 || p.Node.NodeID != m.config.NodeID || p.Node.Host != m.config.Host || p.Node.ControlPort != 7000 {
+	if (p.SchemaVersion != 1 && p.SchemaVersion != 2) || p.Node.NodeID != m.config.NodeID || p.Node.Host != m.config.Host || p.Node.ControlPort != 7000 {
 		return nil, nil, errors.New("invalid managed profile envelope")
 	}
 	if (p.Node.Port != 0 && p.Node.Port != 443) || (p.Node.TLSServerName != "" && p.Node.TLSServerName != m.config.Host) {
@@ -140,6 +144,9 @@ func (m *managedAgent) plan(p managedProfile) (*managedPlan, map[string]managedI
 	}
 	if p.Node.Status == "disabled" && len(p.Policies) > 0 {
 		return nil, nil, errors.New("disabled node carries user policies")
+	}
+	if p.SchemaVersion == 2 && (!p.ValidUntil.After(time.Now()) || p.ValidUntil.After(time.Now().Add(31*time.Minute))) {
+		return nil, nil, errors.New("invalid space policy lease")
 	}
 	servers := map[string][]byte{}
 	identities := map[string]managedIdentity{}
@@ -163,7 +170,7 @@ func (m *managedAgent) plan(p managedProfile) (*managedPlan, map[string]managedI
 		return nil
 	}
 	for _, policy := range p.Policies {
-		if policy.Status != "active" || policy.UserID == "" {
+		if policy.Status != "active" || (policy.UserID == "") == (policy.SpaceID == "") || (policy.SpaceID != "" && p.SchemaVersion != 2) {
 			return nil, nil, errors.New("invalid managed account")
 		}
 		services := map[string]managedService{}
@@ -304,6 +311,9 @@ func (m *managedAgent) sync(ctx context.Context) error {
 	if json.NewDecoder(io.LimitReader(response.Body, 4*1024*1024)).Decode(&p) != nil {
 		return errors.New("invalid central configuration")
 	}
+	if p.SchemaVersion == 2 {
+		p.Policies = p.ScopePolicies
+	}
 	plan, identities, err := m.plan(p)
 	if err != nil {
 		// A rejected update never tears down the last successfully applied policy.
@@ -341,6 +351,7 @@ func (m *managedAgent) sync(ctx context.Context) error {
 	m.policyRevision = p.PolicyRevision
 	m.policyHash = hash
 	m.mu.Unlock()
+	m.renewSpaceLease(p)
 	ack, err := m.request(ctx, "/v1/remote-access/relay/config-acks", obj{"revision": p.Revision, "status": "applied"})
 	if err != nil {
 		return err
@@ -354,6 +365,55 @@ func (m *managedAgent) sync(ctx context.Context) error {
 	m.mu.Unlock()
 	return nil
 }
+
+// Space access is leased: an unreachable centre cannot leave a revoked
+// device authorized forever. Legacy account policies retain their old behavior.
+// syncMu also orders expiry against a successful refresh of the same policy.
+func (m *managedAgent) renewSpaceLease(p managedProfile) {
+	m.leaseEpoch++
+	epoch := m.leaseEpoch
+	if m.leaseTimer != nil {
+		m.leaseTimer.Stop()
+	}
+	if p.SchemaVersion != 2 {
+		return
+	}
+	m.leaseTimer = time.AfterFunc(time.Until(p.ValidUntil), func() {
+		m.syncMu.Lock()
+		defer m.syncMu.Unlock()
+		if m.leaseEpoch != epoch {
+			return
+		}
+		remaining := p
+		remaining.SchemaVersion = 1
+		remaining.Policies = nil
+		for _, policy := range p.Policies {
+			if policy.SpaceID == "" {
+				remaining.Policies = append(remaining.Policies, policy)
+			}
+		}
+		plan, identities, err := m.plan(remaining)
+		if err == nil {
+			err = m.runtime.Apply(remaining, plan, identities)
+		}
+		if err != nil {
+			_ = m.runtime.Stop()
+		}
+		m.mu.Lock()
+		m.policyHash = [32]byte{}
+		m.nodeState = "space_lease_expired"
+		m.mu.Unlock()
+	})
+}
+func (m *managedAgent) stopSpaceLease() {
+	m.syncMu.Lock()
+	defer m.syncMu.Unlock()
+	m.leaseEpoch++
+	if m.leaseTimer != nil {
+		m.leaseTimer.Stop()
+	}
+}
+
 func cmdManaged(args []string) error {
 	flags := flag.NewFlagSet("managed", flag.ContinueOnError)
 	file := flags.String("config", "/var/lib/openplayx-relay-managed/managed.json", "private managed node configuration")
@@ -404,6 +464,7 @@ func cmdManaged(args []string) error {
 	go health.Serve(tls.NewListener(manager, health.TLSConfig))
 	defer health.Close()
 	defer a.runtime.Stop()
+	defer a.stopSpaceLease()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 

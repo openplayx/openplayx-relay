@@ -14,10 +14,19 @@ import (
 )
 
 func TestManagedHotUpdatesPreserveLiveStreamsAndRevokeOnlyAffectedRoutes(t *testing.T) {
+	t.Run("account", func(t *testing.T) { testManagedHotUpdates(t, false) })
+	t.Run("space", func(t *testing.T) { testManagedHotUpdates(t, true) })
+}
+func testManagedHotUpdates(t *testing.T, space bool) {
 	if testing.Short() {
 		t.Skip("real managed VLESS/frp streaming")
 	}
 	a, p, certificate := managedFixture(t)
+	if space {
+		p.SchemaVersion = 2
+		p.Policies[0].UserID = ""
+		p.Policies[0].SpaceID = "space_a"
+	}
 	plugins := httptest.NewServer(http.HandlerFunc(a.plugin))
 	defer plugins.Close()
 	a.pluginAddress = strings.TrimPrefix(plugins.URL, "http://")
@@ -134,6 +143,7 @@ func TestManagedHotUpdatesPreserveLiveStreamsAndRevokeOnlyAffectedRoutes(t *test
 		Principals []struct {
 			ID, Kind         string
 			UserID           string `json:"accountId"`
+			SpaceID          string `json:"spaceId"`
 			Streams          int
 			RxBytes, TxBytes uint64
 		}
@@ -144,7 +154,7 @@ func TestManagedHotUpdatesPreserveLiveStreamsAndRevokeOnlyAffectedRoutes(t *test
 	}
 	seen := map[string]bool{}
 	for _, p := range live.Principals {
-		if p.Streams > 0 && p.RxBytes > 0 && p.TxBytes > 0 && p.UserID == "user_a" {
+		if p.Streams > 0 && p.RxBytes > 0 && p.TxBytes > 0 && (p.UserID == "user_a" || p.SpaceID == "space_a") {
 			seen[p.Kind+":"+p.ID] = true
 		}
 	}

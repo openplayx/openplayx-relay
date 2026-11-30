@@ -118,3 +118,7 @@ sing-box 以 GPL-3.0-or-later 授权（另有命名限制），本程序静态�
 新增独立 `managed` 子命令，供 API 管理后台自动部署的节点使用。支持配置订阅、按身份/端口授权、每个 Connector 独立回环 frps、用户/服务权限平滑热更新、仅关闭被撤销的连接、ACK 和刷新过期后保留上次配置；不读取旧配对配置。详见 [中心托管说明](docs/managed.zh-CN.md)。
 
 托管节点由独立的 `openplayx-relay-agent` systemd 服务轮询已确认的目标版本，验证安装包后仅重启 Relay 服务，失败时回滚，不重启服务器。管理后台展示该服务的独立心跳；`/health` 中的 `processStartedAt` 标识 Relay 进程启动时间。
+
+## 空间统一授权
+
+设备加入 Space 后会自动获得空间内托管 Relay 媒体服务的访问权，每台设备使用独立凭据；撤销设备会同时收回同步与网络访问权限。空间管理员负责批准加入和管理 Connector。已有账号资源需显式确认后迁入空间。请先更新 Relay 和 Connector，再发布 API 与 App；空间节点策略使用 schemaVersion 2，旧账号策略保留版本 1。手动导入的自建连接继续独立保留。

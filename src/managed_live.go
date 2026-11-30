@@ -82,6 +82,7 @@ func (d *managedDataPlane) Live() obj {
 		ID        string   `json:"id"`
 		Kind      string   `json:"kind"`
 		UserID    string   `json:"accountId,omitempty"`
+		SpaceID   string   `json:"spaceId,omitempty"`
 		Streams   int      `json:"streams"`
 		Remotes   []string `json:"remotes"`
 		Since     string   `json:"connectedSince,omitempty"`
@@ -97,7 +98,7 @@ func (d *managedDataPlane) Live() obj {
 			p = &principalView{ID: id, Kind: "unknown", Remotes: []string{}, remoteSet: map[string]bool{}}
 			if d.snapshot != nil {
 				if principal, ok := d.snapshot.principals[id]; ok {
-					p.Kind, p.UserID = principal.Kind, principal.UserID
+					p.Kind, p.UserID, p.SpaceID = principal.Kind, principal.UserID, principal.SpaceID
 				}
 			}
 			if counter := d.traffic[id]; counter != nil {
