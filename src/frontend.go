@@ -1,4 +1,4 @@
-package main
+package relay
 
 import (
 	"bytes"
@@ -206,4 +206,14 @@ func networkFor(address string) string {
 		}
 	}
 	return "tcp4"
+}
+
+// frontendPeers preserves original client addresses across the local TLS demultiplexer.
+var frontendPeers sync.Map
+
+func FrontendPeer(conn net.Conn) string {
+	if peer, ok := frontendPeers.Load(conn.RemoteAddr().String()); ok {
+		return peer.(string)
+	}
+	return conn.RemoteAddr().String()
 }

@@ -1,6 +1,6 @@
 # OpenPlayX Relay
 
-Release tags use `vMAJOR.MINOR.PATCH` (for example `v0.1.1`); the binary version is recorded separately in the managed release descriptor.
+Public standalone release tags use `vMAJOR.MINOR.PATCH`. Official managed nodes are built and released from the separate private repository.
 
 English | [简体中文](README.zh-CN.md)
 
@@ -22,7 +22,7 @@ App (embedded sing-box)
 ```
 
 - **One binary**: sing-box and frp are compiled in as Go libraries, pinned in
-  `src/go.mod` / `src/go.sum` (module checksums). No Python at runtime, no
+  `go.mod` / `go.sum` (module checksums). No Python at runtime, no
   upstream binaries downloaded.
 - **Minimal exposure**: only TCP 443 (or the configured proxy port) is public;
   the frps control port and media mappings listen on loopback. Each identity
@@ -41,14 +41,14 @@ links, is not guaranteed.
 
 ## Build
 
-Requires Go 1.24+. The Go sources, module files and the embedded web page
-(`src/web/`) are under `src/`; apart from `src/role.go`, `src/` is identical in
-the Relay and Connector repositories.
+Requires Go 1.24+. Module files live at the repository root. The standalone
+command is `cmd/openplayx-relay`; the reusable transport core and embedded web
+page (`src/web/`) live under `src/`.
 
 ```bash
 scripts/build.sh                       # dist/openplayx-relay-linux-{amd64,arm64} + SHA256SUMS
 scripts/build.sh darwin/arm64          # other platforms
-(cd src && go test ./...)             # unit tests + in-process end-to-end tests
+go test ./...             # unit tests + in-process end-to-end tests
 ```
 
 ## Quick start: pair and install
@@ -149,7 +149,7 @@ sudo openplayx-relay uninstall       # remove the systemd service, keep configur
 `update` works like `install`: copy the new binary, switch `current`, restart
 and confirm the service is active, otherwise restore the old version.
 `previous` points to the last good version for `rollback`. Upgrading upstream
-means changing `src/go.mod`, rebuilding and reviewing; the program never looks
+means changing `go.mod`, rebuilding and reviewing; the program never looks
 for or downloads new versions itself. To roll back configuration, use
 **restore previous configuration** on the web page and apply.
 
@@ -185,15 +185,14 @@ restrictions). This program links sing-box statically, so the source in this
 repository and the distributed binaries are provided as a whole under
 **GPL-3.0-or-later**; the full text is in [COPYING](COPYING). frp is
 Apache-2.0. When distributing binaries, provide the corresponding source (this
-repository and the module versions locked in `src/go.sum`). Upstream sources:
+repository and the module versions locked in `go.sum`). Upstream sources:
 [sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12),
 [frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0). Configuration
 fields follow these pinned versions.
 
-## Centrally managed nodes
 
-The separate `managed --config <private-file>` mode consumes the central Relay profile, isolates Connector frps instances on loopback, applies per-identity port grants, acknowledges applied revisions, and retains its applied policy across freshness expiry and temporary API failures. User/service/credential policy changes apply through immutable snapshots without restarting shared listeners or unrelated streams; revocations close only affected routes. Base transport changes may require a controlled restart. Legacy `serve`/`pair` mode is unchanged. See [managed mode](docs/managed.md) for deployment and current limits.
+## Standalone boundary and embedding
 
-## Space access
+This public binary offers only standalone commands: serve, pair, check, render and local service management. It contains no central node agent, Space/account policy subscription, commercial metering or Admin release deployment. Generic transport and validated local configuration APIs are importable from `github.com/openplayx/openplayx-relay/src`. The private `openplayx-relay-managed` repository consumes this core; it does not copy it.
 
-Joining a Space now automatically authorizes that device to use the Space’s managed Relay media services. Devices have separate credentials; revocation withdraws sync and network access together. Space administrators manage pairing and Connectors. Existing account-owned services require an explicit, confirmed migration. Deploy the updated Relay and Connector before the API and App; Space node policies use schema version 2, while legacy account policies remain version 1. Custom imported connections remain separate.
+Go module files are at the repository root; the executable entry is `cmd/openplayx-relay`. Run `go test ./...`, `go vet ./...`, or `go test -race ./...` from the root. Patched upstream frp remains in `src/third_party/frp`, with notices intact.

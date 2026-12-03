@@ -1,7 +1,7 @@
 // Command openplayx-relay / openplayx-connector is a single Go service: the Web
 // configuration manager plus embedded sing-box and frp (frps on Relay, frpc
 // on Connector). No Python runtime or separately downloaded proxy binaries.
-package main
+package relay
 
 import (
 	"context"
@@ -41,7 +41,6 @@ func usage() {
 Usage: %[1]s <command> [flags]
 
 Commands:
-  managed          run a centrally managed Relay node
   serve            run the Web manager and the embedded sing-box/%[5]s (default)
   apply            apply the saved revision to the installed systemd service
   status           print saved/applied revision and component state
@@ -64,22 +63,17 @@ Run "%s <command> -h" for flags.
 `, binaryName())
 }
 
-func main() {
+// Run executes the standalone command. Managed policy and billing are not part of this binary.
+func Run(args []string, buildVersion string) int {
+	version = buildVersion
 	log.SetFlags(log.LstdFlags)
 	syscall.Umask(0o077)
-	args := os.Args[1:]
 	command := "serve"
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		command, args = args[0], args[1:]
 	}
 	var err error
 	switch command {
-	case "managed":
-		if role != roleRelay {
-			err = errors.New("managed mode is available on Relay only")
-		} else {
-			err = cmdManaged(args)
-		}
 	case "serve":
 		err = cmdServe(args)
 	case "apply":
@@ -110,7 +104,7 @@ func main() {
 		usage()
 	default:
 		usage()
-		os.Exit(2)
+		return 2
 	}
 	if err != nil {
 		var configError *ConfigError
@@ -119,8 +113,9 @@ func main() {
 		} else {
 			fmt.Fprintln(os.Stderr, "Operation failed:", err)
 		}
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
 func newFlags(name string) (*flag.FlagSet, *string) {

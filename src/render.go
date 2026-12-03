@@ -1,4 +1,4 @@
-package main
+package relay
 
 import (
 	"context"
@@ -31,7 +31,7 @@ type Plan struct {
 	Revision   any
 	SingBox    []byte
 	FRP        []byte
-	FRPServers [][]byte // managed Relay: one isolated frps per Connector
+	FRPServers [][]byte // Multiple independent FRP servers: one isolated frps per Connector
 	SocksPort  int
 	Retry      time.Duration
 	LogLevel   string

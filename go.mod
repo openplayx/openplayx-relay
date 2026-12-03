@@ -8,6 +8,7 @@ require (
 	github.com/sagernet/sing-vmess v0.2.7
 	github.com/sagernet/sing-box v1.12.12
 	golang.org/x/crypto v0.41.0
+	golang.org/x/time v0.9.0
 )
 
 require (
@@ -145,7 +146,6 @@ require (
 	golang.org/x/sys v0.35.0 // indirect
 	golang.org/x/term v0.34.0 // indirect
 	golang.org/x/text v0.28.0 // indirect
-	golang.org/x/time v0.9.0 // indirect
 	golang.org/x/tools v0.36.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
 	golang.zx2c4.com/wireguard v0.0.0-20231211153847-12269c276173 // indirect
@@ -163,4 +163,4 @@ require (
 )
 
 // Pinned upstream source with narrow managed proxy update hooks.
-replace github.com/fatedier/frp => ./third_party/frp
+replace github.com/fatedier/frp => ./src/third_party/frp

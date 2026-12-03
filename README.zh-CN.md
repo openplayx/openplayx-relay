@@ -16,7 +16,7 @@ App（内置 sing-box）
   -> 家庭 frpc -> NAS:8096
 ```
 
-- **单个二进制**：sing-box 与 frp 以 Go 库的形式编译进来，版本固定在 `src/go.mod` / `src/go.sum`（模块校验和）中。运行时不需要 Python，也不下载上游二进制。
+- **单个二进制**：sing-box 与 frp 以 Go 库的形式编译进来，版本固定在 `go.mod` / `go.sum`（模块校验和）中。运行时不需要 Python，也不下载上游二进制。
 - **最小暴露**：只开放 TCP 443（或实际配置的代理端口）；frps 控制端口和媒体映射都只监听回环。每个身份只能访问分配给它的端口，其余一律拒绝。
 - **Web 配置管理**：类型化表单、管理员登录、草稿校验与测试、保存/应用分离、脱敏导出、备份与损坏恢复。
 - **内置 SNI 分流**：代理和 HTTPS 管理页可以共用公网 443，不需要 HAProxy 或 Caddy。
@@ -26,12 +26,12 @@ App（内置 sing-box）
 
 ## 构建
 
-需要 Go 1.24+。Go 源码、模块文件和内嵌的 Web 页面（`src/web/`）都在 `src/` 下；除 `src/role.go` 外，Relay 与 Connector 两个仓库的 `src/` 内容相同。
+需要 Go 1.24+。模块文件位于仓库根目录，单机命令入口为 `cmd/openplayx-relay`，可复用网络核心及内嵌 Web 页面（`src/web/`）位于 `src/`。
 
 ```bash
 scripts/build.sh                       # dist/openplayx-relay-linux-{amd64,arm64} + SHA256SUMS
 scripts/build.sh darwin/arm64          # 其他平台
-(cd src && go test ./...)             # 单元测试 + 进程内端到端测试
+go test ./...             # 单元测试 + 进程内端到端测试
 ```
 
 ## 快速开始：配对与安装
@@ -88,7 +88,7 @@ sudo openplayx-relay rollback        # 切回上一个已安装二进制
 sudo openplayx-relay uninstall       # 删除 systemd 服务，保留配置与 releases
 ```
 
-`update` 与 `install` 相同：复制新二进制、切换 `current`、重启并确认服务处于 active，否则恢复原版本。`previous` 指向上一个成功版本，供 `rollback` 使用。上游升级需要修改 `src/go.mod` 后重新构建并审核，程序不会自行查询或下载新版本。配置的回退在 Web 管理页使用“恢复上一份配置”再应用。
+`update` 与 `install` 相同：复制新二进制、切换 `current`、重启并确认服务处于 active，否则恢复原版本。`previous` 指向上一个成功版本，供 `rollback` 使用。上游升级需要修改 `go.mod` 后重新构建并审核，程序不会自行查询或下载新版本。配置的回退在 Web 管理页使用“恢复上一份配置”再应用。
 
 证书续期后，在 Web 管理页导入新证书并应用；运行时直接读取配置目录 `tls/` 中的受控资产。
 
@@ -111,14 +111,11 @@ sudo openplayx-relay uninstall       # 删除 systemd 服务，保留配置与 r
 
 ## 上游与许可证
 
-sing-box 以 GPL-3.0-or-later 授权（另有命名限制），本程序静态链接 sing-box，因此本仓库源码及分发的二进制整体按 **GPL-3.0-or-later** 提供，许可证全文见 [COPYING](COPYING)。frp 为 Apache-2.0。分发二进制时须同时提供对应源码（本仓库及 `src/go.sum` 锁定的模块版本）。上游源码：[sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12)、[frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0)。配置字段以这些固定版本为准。
+sing-box 以 GPL-3.0-or-later 授权（另有命名限制），本程序静态链接 sing-box，因此本仓库源码及分发的二进制整体按 **GPL-3.0-or-later** 提供，许可证全文见 [COPYING](COPYING)。frp 为 Apache-2.0。分发二进制时须同时提供对应源码（本仓库及 `go.sum` 锁定的模块版本）。上游源码：[sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12)、[frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0)。配置字段以这些固定版本为准。
 
-## 中心托管模式
 
-新增独立 `managed` 子命令，供 API 管理后台自动部署的节点使用。支持配置订阅、按身份/端口授权、每个 Connector 独立回环 frps、用户/服务权限平滑热更新、仅关闭被撤销的连接、ACK 和刷新过期后保留上次配置；不读取旧配对配置。详见 [中心托管说明](docs/managed.zh-CN.md)。
+## 单机边界与核心复用
 
-托管节点由独立的 `openplayx-relay-agent` systemd 服务轮询已确认的目标版本，验证安装包后仅重启 Relay 服务，失败时回滚，不重启服务器。管理后台展示该服务的独立心跳；`/health` 中的 `processStartedAt` 标识 Relay 进程启动时间。
+公开二进制只提供 serve/pair/check/render 与本地服务管理，不包含中心节点订阅、Space/账号商业策略、计量账本或 Admin 部署。私有 openplayx-relay-managed 依赖本仓库的通用网络核心，不复制单机实现。
 
-## 空间统一授权
-
-设备加入 Space 后会自动获得空间内托管 Relay 媒体服务的访问权，每台设备使用独立凭据；撤销设备会同时收回同步与网络访问权限。空间管理员负责批准加入和管理 Connector。已有账号资源需显式确认后迁入空间。请先更新 Relay 和 Connector，再发布 API 与 App；空间节点策略使用 schemaVersion 2，旧账号策略保留版本 1。手动导入的自建连接继续独立保留。
+Go 模块位于根目录，命令入口为 cmd/openplayx-relay，通用库为 github.com/openplayx/openplayx-relay/src。根目录可执行 go test ./...、go vet ./... 和 go test -race ./...。frp 定向补丁和上游许可保留在 src/third_party。

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build static release binaries (no cgo) with the pinned sing-box and frp
-# modules from src/go.mod. Usage: scripts/build.sh [os/arch ...]
+# modules from the root go.mod. Usage: scripts/build.sh [os/arch ...]
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$root/src"
+cd "$root"
 name="$(basename "$(go list -m)")"
 version="${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}"
 targets=("$@")
@@ -13,7 +13,7 @@ for target in "${targets[@]}"; do
   os="${target%/*}" arch="${target#*/}"
   output="$root/dist/${name}-${os}-${arch}"
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
-    -ldflags "-s -w -X main.version=${version}" -o "$output" .
+    -ldflags "-s -w -X main.version=${version}" -o "$output" ./cmd/openplayx-relay
   echo "dist/${name}-${os}-${arch}"
 done
 (cd "$root/dist" && shasum -a 256 "${name}"-* > SHA256SUMS)

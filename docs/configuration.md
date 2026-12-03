@@ -326,7 +326,7 @@ already supported.
 ## Verification
 
 ```bash
-cd src && go test ./...
+go test ./...
 ```
 
 The tests cover: secrets never appearing in normal JSON or APIs, revision

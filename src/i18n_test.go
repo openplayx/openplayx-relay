@@ -1,4 +1,4 @@
-package main
+package relay
 
 import (
 	"encoding/json"
@@ -90,7 +90,7 @@ func TestWebPagesUseKnownKeys(t *testing.T) {
 		for _, match := range uses.FindAllStringSubmatch(text, -1) {
 			key := match[1] + match[2]
 			if key == "" {
-				if !strings.Contains(match[0], "data-i18n") && !regexp.MustCompile(`data-i18n-attr="[^"]*` + regexp.QuoteMeta(match[3])).MatchString(text) {
+				if !strings.Contains(match[0], "data-i18n") && !regexp.MustCompile(`data-i18n-attr="[^"]*`+regexp.QuoteMeta(match[3])).MatchString(text) {
 					continue
 				}
 				key = match[3]
