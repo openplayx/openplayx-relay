@@ -94,7 +94,7 @@ func (f *Frontend) handle(connection net.Conn) {
 		return
 	}
 	release()
-	if !f.manager.deliver(replay) {
+	if f.manager == nil || !f.manager.deliver(replay) {
 		connection.Close()
 	}
 }

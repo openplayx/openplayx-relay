@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	goruntime "runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -31,7 +32,12 @@ const (
 
 func binaryName() string { return "openplayx-" + role }
 
-func defaultConfigDir() string { return "/var/lib/openplayx-" + role }
+func defaultConfigDir() string {
+	if goruntime.GOOS == "windows" {
+		return desktopConfigDir()
+	}
+	return "/var/lib/openplayx-" + role
+}
 
 func discardLogger() *log.Logger { return log.New(io.Discard, "", 0) }
 
@@ -41,6 +47,7 @@ func usage() {
 Usage: %[1]s <command> [flags]
 
 Commands:
+  desktop          start the desktop menu/tray and local browser manager
   serve            run the Web manager and the embedded sing-box/%[5]s (default)
   apply            apply the saved revision to the installed systemd service
   status           print saved/applied revision and component state
@@ -67,13 +74,18 @@ Run "%s <command> -h" for flags.
 func Run(args []string, buildVersion string) int {
 	version = buildVersion
 	log.SetFlags(log.LstdFlags)
-	syscall.Umask(0o077)
+	privateUmask()
 	command := "serve"
+	if len(args) == 0 && (goruntime.GOOS == "darwin" || goruntime.GOOS == "windows") {
+		command = "desktop"
+	}
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		command, args = args[0], args[1:]
 	}
 	var err error
 	switch command {
+	case "desktop":
+		err = cmdDesktop(args)
 	case "serve":
 		err = cmdServe(args)
 	case "apply":
@@ -136,10 +148,23 @@ func openStore(directory string) (*Store, func(), error) {
 
 func cmdServe(args []string) error {
 	flags, directory := newFlags("serve")
+	desktop := flags.Bool("desktop-child", false, "internal desktop background process")
 	_ = flags.Parse(args)
 	store, err := NewStore(*directory, role)
 	if err != nil {
 		return err
+	}
+	if *desktop {
+		unlock, err := lockFile(store.file(".desktop-lock"), true)
+		if err != nil {
+			return fmt.Errorf("desktop instance already running: %w", err)
+		}
+		defer unlock()
+		release, err := desktopInstallMarker()
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 	management, err := func() (obj, error) {
 		cfg, err := store.load()
@@ -169,15 +194,27 @@ func cmdServe(args []string) error {
 		management["listen"] = "127.0.0.1"
 		fmt.Println("Configuration unavailable; using authenticated loopback recovery. Original files preserved.")
 	}
+	if *desktop {
+		management = cloneObj(management)
+		management["listen"] = "127.0.0.1"
+		management["https"] = false
+		management["allowedHosts"] = []any{"127.0.0.1", "localhost"}
+	}
 	runtime := NewRuntime(role)
+	defer runtime.Stop()
 	runtime.onChange = store.writeRuntimeState
 	store.controller = runtime
-	server, err := NewManagerServer(store, management, "")
+	address := ""
+	if *desktop {
+		address = "127.0.0.1:0"
+	}
+	server, err := NewManagerServer(store, management, address)
 	if err != nil {
 		return err
 	}
+	defer server.Close()
 	store.writeRuntimeState(nil, runtime.Components())
-	listenPort, _ := port(management["port"])
+	listenPort := server.port
 	fmt.Printf("OpenPlayX %s manager: %s://%s:%d\n", role, server.scheme, management["listen"], listenPort)
 	if role == roleConnector && (management["listen"] == "0.0.0.0" || management["listen"] == "::") {
 		fmt.Printf("LAN access: %s://<Connector LAN IP>:%d\n", server.scheme, listenPort)
@@ -187,10 +224,14 @@ func cmdServe(args []string) error {
 	}
 	if frontendIP, frontendPort, ok := frontendEndpoint(management); ok && role == roleRelay {
 		address := net.JoinHostPort(frontendIP.String(), strconv.Itoa(frontendPort))
-		feed, err := server.serveFrontend(&net.TCPAddr{IP: net.IP(frontendIP.AsSlice()), Port: frontendPort})
-		if err != nil {
-			return err
-		}
+		var feed *connListener
+		if !*desktop {
+			feed, err = server.serveFrontend(&net.TCPAddr{IP: net.IP(frontendIP.AsSlice()), Port: frontendPort})
+			if err != nil {
+				return err
+			}
+		} // Desktop never exposes its management page on the public TLS entry.
+
 		// A failed bind (wrong IP, port still held by another program) must
 		// not take down the manager or the components.
 		if frontend, err := NewFrontend(address, feed, runtime.proxyTarget); err != nil {
@@ -201,11 +242,24 @@ func cmdServe(args []string) error {
 			fmt.Printf("Public TLS entry: %s (SNI of the applied proxy.serverName -> sing-box, other TLS -> manager)\n", address)
 		}
 	}
+	if *desktop {
+		if err := server.prepareDesktop(); err != nil {
+			return err
+		}
+		defer os.Remove(store.file("desktop.json"))
+	}
 	go startApplied(store, runtime)
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	servingDone := make(chan struct{})
+	defer close(servingDone)
 	go func() {
-		<-signals
+		select {
+		case <-signals:
+		case <-servingDone:
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = server.Shutdown(ctx)

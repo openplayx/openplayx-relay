@@ -173,5 +173,8 @@
   "tls": {
     "choose": "选择已导入 TLS 文件",
     "unavailable": "{file}（不可用）"
-  }
+  },
+  "desktop.quit": "退出 Relay",
+  "desktop.confirmQuit": "停止此 Relay 并断开其正在使用的连接？",
+  "desktop.stopped": "Relay 已停止，可以关闭此页面。"
 }

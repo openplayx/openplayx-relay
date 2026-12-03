@@ -469,7 +469,12 @@ $('recover-button').addEventListener('click', () => perform(async () => {
 }));
 
 perform(async () => {
-  try { await signedIn(await api('session')); } catch (e) { if (e.status !== 401) message(e.message, true); }
+  const launch = new URLSearchParams(location.hash.slice(1)).get('launch');
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  try {
+    await signedIn(launch ? await api('desktop/login', {token: launch}) : await api('session'));
+    if (location.pathname === '/desktop') { await api('desktop'); $('desktop-quit').hidden = false; }
+  } catch (e) { if (e.status !== 401) message(e.message, true); }
 });
 
 // Language switch: rebuild the localized form from the current (unsaved) draft, keep typed secrets.
@@ -486,3 +491,10 @@ document.addEventListener('opx:langchange', () => {
   [...$('users').children].forEach((r, i) => { const secret = r.querySelector('[data-secret]'); if (secret && userSecrets[i]) secret.value = userSecrets[i]; });
   if (lastStatus) showStatus(lastStatus);
 });
+
+$('desktop-quit').addEventListener('click', () => perform(async () => {
+  if (!confirm(t('desktop.confirmQuit'))) return;
+  await api('desktop/stop', {});
+  signedOut(); $('desktop-quit').hidden = true;
+  note('desktop.stopped');
+}));

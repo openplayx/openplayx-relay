@@ -11,7 +11,6 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -112,23 +111,6 @@ func chownTree(directory string, uid, gid int) error {
 		}
 		return os.Lchown(path, uid, gid)
 	})
-}
-
-// restoreOwnership keeps a service-owned directory readable by the service
-// after a root CLI command wrote files into it.
-func restoreOwnership(directory string) {
-	if os.Geteuid() != 0 {
-		return
-	}
-	info, err := os.Stat(directory)
-	if err != nil {
-		return
-	}
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok || stat.Uid == 0 {
-		return
-	}
-	_ = chownTree(directory, int(stat.Uid), int(stat.Gid))
 }
 
 func copyExecutable(destination string) error {

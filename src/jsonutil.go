@@ -103,15 +103,6 @@ func atomicBytes(path string, data []byte) error {
 	return syncDir(directory)
 }
 
-func syncDir(directory string) error {
-	descriptor, err := os.Open(directory)
-	if err != nil {
-		return err
-	}
-	defer descriptor.Close()
-	return descriptor.Sync()
-}
-
 func readJSON(path string) (any, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

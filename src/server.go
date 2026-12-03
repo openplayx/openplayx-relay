@@ -18,13 +18,15 @@ import (
 	"time"
 )
 
-//go:embed web/index.html web/app.js web/style.css web/opx-theme.js web/opx-i18n.js
+//go:embed web/index.html web/app.js web/style.css web/opx-theme.js web/opx-i18n.js web/relay-icon.png
 var webAssets embed.FS
 
 var staticFiles = map[string][2]string{
-	"/":          {"web/index.html", "text/html; charset=utf-8"},
-	"/app.js":    {"web/app.js", "text/javascript; charset=utf-8"},
-	"/style.css": {"web/style.css", "text/css; charset=utf-8"},
+	"/desktop":        {"web/index.html", "text/html; charset=utf-8"},
+	"/relay-icon.png": {"web/relay-icon.png", "image/png"},
+	"/":               {"web/index.html", "text/html; charset=utf-8"},
+	"/app.js":         {"web/app.js", "text/javascript; charset=utf-8"},
+	"/style.css":      {"web/style.css", "text/css; charset=utf-8"},
 	// Theme and language scripts copied from the OpenPlayX UI kit (openplayx/web ui/).
 	"/opx-theme.js": {"web/opx-theme.js", "text/javascript; charset=utf-8"},
 	"/opx-i18n.js":  {"web/opx-i18n.js", "text/javascript; charset=utf-8"},
@@ -42,6 +44,7 @@ type ManagerServer struct {
 	port       int
 	listener   net.Listener
 	server     *http.Server
+	desktop    *desktopLaunch
 	tlsConfig  *tls.Config
 }
 
@@ -144,6 +147,9 @@ func (m *ManagerServer) origins() map[string]bool {
 
 func (m *ManagerServer) requestOrigins(peer, local, authority string) (map[string]bool, error) {
 	origins := m.origins()
+	if m.desktop != nil {
+		return map[string]bool{"http://127.0.0.1:" + strconv.Itoa(m.port): true}, nil
+	}
 	if m.store.role != roleConnector {
 		return origins, nil
 	}
@@ -325,6 +331,15 @@ func (m *ManagerServer) handle(w http.ResponseWriter, r *http.Request, write boo
 		}
 	}
 	role := m.store.role
+	if write && path == "/api/desktop/control" {
+		return m.desktopControl(w, r, data)
+	}
+	if write && path == "/api/desktop/open" {
+		return m.desktopOpen(w, r, data)
+	}
+	if write && path == "/api/desktop/login" {
+		return m.desktopLogin(w, r, data)
+	}
 	if write && path == "/api/login" {
 		token, csrf, err := m.admin.authenticate(data["password"], remoteHost(r.RemoteAddr))
 		if err != nil {
@@ -340,6 +355,9 @@ func (m *ManagerServer) handle(w http.ResponseWriter, r *http.Request, write boo
 	token, current, err := m.authenticate(r, write)
 	if err != nil {
 		return err
+	}
+	if path == "/api/desktop" || strings.HasPrefix(path, "/api/desktop/") {
+		return m.desktopRequest(w, r, data)
 	}
 	store := m.store
 	switch {

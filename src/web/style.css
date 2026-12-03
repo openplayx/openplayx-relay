@@ -8,3 +8,6 @@
 input::placeholder,textarea::placeholder{color:var(--placeholder);opacity:1}
 
 .header-actions{display:flex;align-items:center;gap:8px}.header-actions button{margin:0}.theme-toggle{display:inline-flex;align-items:center;justify-content:center;padding:9px}.opx-icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand img { border-radius: 7px; }

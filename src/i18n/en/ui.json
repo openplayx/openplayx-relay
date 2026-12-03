@@ -173,5 +173,8 @@
   "tls": {
     "choose": "Choose an imported TLS file",
     "unavailable": "{file} (unavailable)"
-  }
+  },
+  "desktop.quit": "Quit Relay",
+  "desktop.confirmQuit": "Stop this Relay and disconnect its active connections?",
+  "desktop.stopped": "Relay stopped. You can close this page."
 }

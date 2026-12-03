@@ -15,7 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 	"unicode/utf8"
 )
@@ -56,6 +55,9 @@ func NewStore(directory, role string) (*Store, error) {
 	if err = os.MkdirAll(absolute, 0o700); err != nil {
 		return nil, err
 	}
+	if err = protectStateDir(absolute); err != nil {
+		return nil, err
+	}
 	if resolved, err := filepath.EvalSymlinks(absolute); err == nil {
 		absolute = resolved
 	}
@@ -73,19 +75,7 @@ func (s *Store) frpName() string {
 
 // lock serialises writers across the service and CLI processes.
 func (s *Store) lock() (func(), error) {
-	file, err := os.OpenFile(s.file(".lock"), os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
-	if err != nil {
-		return nil, err
-	}
-	_ = file.Chmod(0o600)
-	if err = syscall.Flock(int(file.Fd()), syscall.LOCK_EX); err != nil {
-		file.Close()
-		return nil, err
-	}
-	return func() {
-		_ = syscall.Flock(int(file.Fd()), syscall.LOCK_UN)
-		file.Close()
-	}, nil
+	return lockFile(s.file(".lock"), false)
 }
 
 func (s *Store) secrets() (obj, error) {

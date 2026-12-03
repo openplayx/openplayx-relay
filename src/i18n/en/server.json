@@ -113,5 +113,14 @@
   "配置已修改，请重新加载后编辑。": "The configuration changed. Reload before editing.",
   "配置文件损坏或不可读，原文件已保留。": "The configuration file is corrupted or unreadable. The original file was kept.",
   "配置版本不支持，禁止覆盖原文件。": "Unsupported configuration version; the original file won’t be overwritten.",
-  "非回环管理必须先设置管理员密码。": "Set an admin password before managing beyond loopback."
+  "非回环管理必须先设置管理员密码。": "Set an admin password before managing beyond loopback.",
+  "打开管理页面": "Open management page",
+  "登录时启动": "Start at login",
+  "查看日志": "Show logs",
+  "退出 Relay": "Quit Relay",
+  "传输服务已就绪": "Transport ready",
+  "等待配置": "Configuration needed",
+  "正在连接…": "Connecting…",
+  "连接异常，请检查": "Connection needs attention",
+  "服务不可用": "Service unavailable"
 }
