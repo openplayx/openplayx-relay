@@ -1,6 +1,8 @@
 package relay
 
 import (
+	"crypto/tls"
+	"net"
 	"os"
 	"strings"
 	"testing"
@@ -60,5 +62,23 @@ func TestDesktopFileLockExcludesSecondInstance(t *testing.T) {
 	if err == nil {
 		second()
 		t.Fatal("second instance acquired live lock")
+	}
+}
+
+// Desktop can keep a public proxy SNI without handing other TLS traffic to its
+// loopback-only manager. An unknown SNI must close cleanly, never panic or login.
+func TestDesktopFrontendRejectsManagementSNI(t *testing.T) {
+	frontend, err := NewFrontend("127.0.0.1:0", nil, func() (string, string, bool) {
+		return "127.0.0.1:1", "proxy.example.test", false
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frontend.Close()
+	go frontend.Serve()
+	conn, err := tls.DialWithDialer(&net.Dialer{Timeout: time.Second}, "tcp", frontend.Addr().String(), &tls.Config{ServerName: "manager.example.test", MinVersion: tls.VersionTLS12})
+	if err == nil {
+		conn.Close()
+		t.Fatal("public entry accepted desktop management TLS")
 	}
 }

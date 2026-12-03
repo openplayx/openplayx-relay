@@ -239,7 +239,11 @@ func cmdServe(args []string) error {
 		} else {
 			defer frontend.Close()
 			go frontend.Serve()
-			fmt.Printf("Public TLS entry: %s (SNI of the applied proxy.serverName -> sing-box, other TLS -> manager)\n", address)
+			if *desktop {
+				fmt.Printf("Public TLS entry: %s (proxy SNI only; desktop manager stays on loopback)\n", address)
+			} else {
+				fmt.Printf("Public TLS entry: %s (SNI of the applied proxy.serverName -> sing-box, other TLS -> manager)\n", address)
+			}
 		}
 	}
 	if *desktop {
