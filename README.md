@@ -39,6 +39,14 @@ Supports Linux amd64/arm64 with systemd; the end-to-end tests also run on
 macOS arm64. Availability over any particular network, including cross-border
 links, is not guaranteed.
 
+## Desktop installers
+
+macOS: open the universal DMG and drag **OpenPlayX Relay.app** to Applications.
+Windows: use the per-user EXE installer or portable ZIP (x64/ARM64).
+Both use the blue Link icon, run in the menu bar/tray and open the local standalone
+manager. Closing the browser keeps Relay running; choose **Quit Relay** to stop it.
+See [desktop packaging and state locations](deploy/desktop/README.md).
+
 ## Build
 
 Requires Go 1.24+. Module files live at the repository root. The standalone

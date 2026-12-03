@@ -24,6 +24,14 @@ App（内置 sing-box）
 
 支持 Linux amd64/arm64 + systemd；本机端到端测试在 macOS arm64 完成。不保证任意跨境网络的可用性。
 
+## 桌面安装包
+
+macOS 提供 Intel / Apple Silicon 通用 DMG，拖入 Applications 后打开。
+Windows 提供 x64 / ARM64 当前用户安装器及便携 ZIP。
+使用蓝色 Link 图标，支持菜单栏/托盘、打开本机管理页、登录时启动、查看日志和退出。
+关闭浏览器后 Relay 继续运行，退出请使用「退出 Relay」。
+桌面版为公开单机模式，详见 [桌面打包说明](deploy/desktop/README.md)。
+
 ## 构建
 
 需要 Go 1.24+。模块文件位于仓库根目录，单机命令入口为 `cmd/openplayx-relay`，可复用网络核心及内嵌 Web 页面（`src/web/`）位于 `src/`。
