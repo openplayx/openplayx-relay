@@ -326,7 +326,7 @@ already supported.
 ## Verification
 
 ```bash
-go test ./...
+go test -tags http2legacy ./...
 ```
 
 The tests cover: secrets never appearing in normal JSON or APIs, revision
@@ -334,7 +334,7 @@ conflicts, backup restore, protection of unknown/damaged files, hash-checked
 recovery, rejection of bad ports/paths/permissions, login/CSRF/cross-origin
 limits, rollback after a failed apply, pairing output, and a media link with
 real sing-box/frp running as both Relay and Connector in one process
-(`TestEndToEnd`, skipped with `go test -short`).
+(`TestEndToEnd`, skipped with `go test -tags http2legacy -short`).
 
 An existing Connector loopback configuration can be switched with
 `sudo ./openplayx-connector install --enable-lan` (or, once installed,

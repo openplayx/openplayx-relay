@@ -22,7 +22,7 @@ Push-Location $root
 try {
  if ($env:PROCESSOR_ARCHITECTURE -eq 'AMD64') {
   $env:GOOS='windows'; $env:GOARCH='amd64'; $env:CGO_ENABLED='0'
-  & go test -run '^(TestEndToEnd|TestDesktop.*)$' ./...
+  & go test -tags http2legacy -run '^(TestEndToEnd|TestDesktop.*)$' ./...
   if ($LASTEXITCODE -ne 0) { throw 'Windows transport and desktop acceptance checks failed' }
  }
  foreach ($architecture in $Architectures) {
@@ -30,9 +30,9 @@ try {
   $stage = Join-Path $work $architecture
   New-Item -ItemType Directory $stage | Out-Null
   $env:GOOS='windows'; $env:GOARCH=$architecture; $env:CGO_ENABLED='0'
-  & go build -trimpath -ldflags "-s -w -X main.version=$version" -o (Join-Path $stage 'openplayx-relay.exe') ./cmd/openplayx-relay
+  & go build -tags http2legacy -trimpath -ldflags "-s -w -X main.version=$version" -o (Join-Path $stage 'openplayx-relay.exe') ./cmd/openplayx-relay
   if ($LASTEXITCODE -ne 0) { throw 'Core build failed' }
-  & go build -trimpath -ldflags '-s -w -H=windowsgui' -o (Join-Path $stage 'OpenPlayX Relay.exe') ./cmd/desktop-launcher
+  & go build -tags http2legacy -trimpath -ldflags '-s -w -H=windowsgui' -o (Join-Path $stage 'OpenPlayX Relay.exe') ./cmd/desktop-launcher
   if ($LASTEXITCODE -ne 0) { throw 'Desktop launcher build failed' }
   if ($architecture -eq 'amd64' -and $env:PROCESSOR_ARCHITECTURE -eq 'AMD64') {
    & (Join-Path $stage 'openplayx-relay.exe') version

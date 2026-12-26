@@ -15,7 +15,7 @@ source "$root/scripts/macos-signing.sh"
 trap 'relay_signing_cleanup; rm -rf "$work"' EXIT
 relay_signing_init "$work"
 for arch in amd64 arm64; do
-  (cd "$root" && CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -trimpath \
+  (cd "$root" && CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -tags http2legacy -trimpath \
     -ldflags "-s -w -X main.version=$version" -o "$work/$arch" ./cmd/openplayx-relay)
 done
 app="$work/OpenPlayX Relay.app"

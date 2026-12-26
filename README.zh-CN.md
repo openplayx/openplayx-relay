@@ -34,12 +34,12 @@ Windows 提供 x64 / ARM64 当前用户安装器及便携 ZIP。
 
 ## 构建
 
-需要 Go 1.24+。模块文件位于仓库根目录，单机命令入口为 `cmd/openplayx-relay`，可复用网络核心及内嵌 Web 页面（`src/web/`）位于 `src/`。
+需要 Go 1.26+。模块文件位于仓库根目录，单机命令入口为 `cmd/openplayx-relay`，可复用网络核心及内嵌 Web 页面（`src/web/`）位于 `src/`。
 
 ```bash
 scripts/build.sh                       # dist/openplayx-relay-linux-{amd64,arm64} + SHA256SUMS
 scripts/build.sh darwin/arm64          # 其他平台
-go test ./...             # 单元测试 + 进程内端到端测试
+go test -tags http2legacy ./...             # 单元测试 + 进程内端到端测试
 ```
 
 ## 快速开始：配对与安装
@@ -126,4 +126,4 @@ sing-box 以 GPL-3.0-or-later 授权（另有命名限制），本程序静态�
 
 公开二进制只提供 serve/pair/check/render 与本地服务管理，不包含中心节点订阅、Space/账号商业策略、计量账本或 Admin 部署。私有 openplayx-relay-managed 依赖本仓库的通用网络核心，不复制单机实现。
 
-Go 模块位于根目录，命令入口为 cmd/openplayx-relay，通用库为 github.com/openplayx/openplayx-relay/src。根目录可执行 go test ./...、go vet ./... 和 go test -race ./...。frp 定向补丁和上游许可保留在 src/third_party。
+Go 模块位于根目录，命令入口为 cmd/openplayx-relay，通用库为 github.com/openplayx/openplayx-relay/src。根目录可执行 go test -tags http2legacy ./...、go vet -tags http2legacy ./... 和 go test -tags http2legacy -race ./...。frp 定向补丁和上游许可保留在 src/third_party。

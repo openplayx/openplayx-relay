@@ -49,14 +49,14 @@ See [desktop packaging and state locations](deploy/desktop/README.md).
 
 ## Build
 
-Requires Go 1.24+. Module files live at the repository root. The standalone
+Requires Go 1.26+. Module files live at the repository root. The standalone
 command is `cmd/openplayx-relay`; the reusable transport core and embedded web
 page (`src/web/`) live under `src/`.
 
 ```bash
 scripts/build.sh                       # dist/openplayx-relay-linux-{amd64,arm64} + SHA256SUMS
 scripts/build.sh darwin/arm64          # other platforms
-go test ./...             # unit tests + in-process end-to-end tests
+go test -tags http2legacy ./...             # unit tests + in-process end-to-end tests
 ```
 
 ## Quick start: pair and install
@@ -203,4 +203,4 @@ fields follow these pinned versions.
 
 This public binary offers only standalone commands: serve, pair, check, render and local service management. It contains no central node agent, Space/account policy subscription, commercial metering or Admin release deployment. Generic transport and validated local configuration APIs are importable from `github.com/openplayx/openplayx-relay/src`. The private `openplayx-relay-managed` repository consumes this core; it does not copy it.
 
-Go module files are at the repository root; the executable entry is `cmd/openplayx-relay`. Run `go test ./...`, `go vet ./...`, or `go test -race ./...` from the root. Patched upstream frp remains in `src/third_party/frp`, with notices intact.
+Go module files are at the repository root; the executable entry is `cmd/openplayx-relay`. Run `go test -tags http2legacy ./...`, `go vet -tags http2legacy ./...`, or `go test -tags http2legacy -race ./...` from the root. Patched upstream frp remains in `src/third_party/frp`, with notices intact.

@@ -57,7 +57,7 @@ frpc always uses `transport.proxyURL` and has no direct mode.
 
 ## What the tests prove
 
-`go test ./...` under `src/` runs the embedded sing-box and frp in both the
+`go test -tags http2legacy ./...` under `src/` runs the embedded sing-box and frp in both the
 Relay and Connector roles on single-machine loopback. It covers configuration
 validation, TLS, VLESS, frpc over SOCKS, media authentication and Range
 responses, and also checks app/home permission isolation, rejection of

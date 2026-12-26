@@ -30,7 +30,7 @@ VPS 仅开放已选代理 TCP 端口。frps 控制端口、媒体映射均回环
 
 ## 验证边界
 
-`src/` 下的 `go test ./...` 在单机回环环境中以 Relay、Connector 两个角色运行内置的 sing-box 与 frp，覆盖配置校验、TLS、VLESS、frpc 经 SOCKS、媒体认证和 Range 响应；还检查 App/home 权限隔离、未分配端口拒绝、未知 UUID 拒绝、停止家庭 sing-box 后不回退直连。这不等价于中国运营商跨境线路、长期播放、移动后台或 Linux 服务管理验收。
+`src/` 下的 `go test -tags http2legacy ./...` 在单机回环环境中以 Relay、Connector 两个角色运行内置的 sing-box 与 frp，覆盖配置校验、TLS、VLESS、frpc 经 SOCKS、媒体认证和 Range 响应；还检查 App/home 权限隔离、未分配端口拒绝、未知 UUID 拒绝、停止家庭 sing-box 后不回退直连。这不等价于中国运营商跨境线路、长期播放、移动后台或 Linux 服务管理验收。
 
 已知上游问题：frp 0.65.0 的 frpc 在停止时有两处无锁读写（`go test -race` 可见，位于 frp 自身代码），只在 Connector 应用新修订或停止服务时触发。
 

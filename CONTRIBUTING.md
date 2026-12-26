@@ -19,8 +19,8 @@ Thanks for your interest. Bug reports, fixes and small improvements are welcome.
 3. Run the tests before pushing:
 
    ```bash
-   (cd src && go test ./...)          # unit tests + in-process end-to-end test
-   (cd src && go test -short ./...)   # quick run, skips the end-to-end test
+   (cd src && go test -tags http2legacy ./...)          # unit tests + in-process end-to-end test
+   (cd src && go test -tags http2legacy -short ./...)   # quick run, skips the end-to-end test
    ```
 
 4. `src/` is shared with [openplayx-connector](https://github.com/openplayx/openplayx-connector): apart from

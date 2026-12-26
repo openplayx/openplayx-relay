@@ -180,9 +180,9 @@ frp token 由所有 Connector 共享，不提供跨家庭的映射归属控制�
 ## 验证
 
 ```bash
-go test ./...
+go test -tags http2legacy ./...
 ```
 
-测试覆盖机密不出现在普通 JSON/API、修订冲突、备份恢复、未知/损坏文件保护、哈希恢复、端口/路径/授权拒绝、登录/CSRF/跨域限制、应用失败回退、配对输出，以及在同一进程中以 Relay 与 Connector 两个角色运行真实 sing-box/frp 的媒体链路（`TestEndToEnd`，`go test -short` 跳过）。
+测试覆盖机密不出现在普通 JSON/API、修订冲突、备份恢复、未知/损坏文件保护、哈希恢复、端口/路径/授权拒绝、登录/CSRF/跨域限制、应用失败回退、配对输出，以及在同一进程中以 Relay 与 Connector 两个角色运行真实 sing-box/frp 的媒体链路（`TestEndToEnd`，`go test -tags http2legacy -short` 跳过）。
 
 已有 Connector 回环配置可使用 `sudo ./openplayx-connector install --enable-lan`（或已安装后 `sudo openplayx-connector enable-lan` 再重启服务），显式保存新修订。该选项仅作用于 Connector；Relay 默认回环保持不变。主机防火墙仅放行家庭网段的 TCP 9080，不做路由器公网端口映射。
