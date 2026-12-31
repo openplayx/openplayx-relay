@@ -6,6 +6,10 @@ server/service.go and server/control.go, the hooks in server/managed.go, and
 close/send synchronization in server/control.go and client/proxy/proxy_wrapper.go, plus guarded control pointer access in client/service.go and serialized/idempotent server Run/Close lifecycle.
 No upstream version upgrade is involved.
 
+pkg/nathole/utils.go and pkg/nathole/discovery.go use github.com/pion/stun/v3
+instead of v2, whose pion/dtls/v2 dependency has security advisories without a
+fixed v2 release. pkg/nathole/discovery_test.go covers the address discovery.
+
 The gate covers plugin approval through proxy binding. It allows immutable
 policy publication and targeted proxy removal before ACK, without restarting
 frps or unrelated controls and streams. Keep these files identical in Home and
