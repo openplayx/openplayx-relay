@@ -10,6 +10,10 @@ pkg/nathole/utils.go and pkg/nathole/discovery.go use github.com/pion/stun/v3
 instead of v2, whose pion/dtls/v2 dependency has security advisories without a
 fixed v2 release. pkg/nathole/discovery_test.go covers the address discovery.
 
+The web/ dashboard source of frp is left out: these programs never build or serve
+it, and its yarn.lock only added dependency alerts. The Makefile targets that
+rebuild the dashboard therefore do not work here.
+
 The gate covers plugin approval through proxy binding. It allows immutable
 policy publication and targeted proxy removal before ACK, without restarting
 frps or unrelated controls and streams. Keep these files identical in Home and
